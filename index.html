@@ -18,13 +18,66 @@
       html, body { height: 100%; background: #F6F8F5; }
       body { overflow: hidden; overscroll-behavior: none; }
       #root { display: flex; height: 100%; flex: 1; }
+      /* Caminhão verde do carregamento (também usado dentro do app: src/carregando.tsx) */
+      .cj-roda { animation: cj-gira .5s linear infinite; }
+      .cj-corpo { animation: cj-balanca .45s ease-in-out infinite alternate; }
+      .cj-vento { stroke-dasharray: 34; animation: cj-vento .8s linear infinite; }
+      .cj-chao { animation: cj-chao 1.1s linear infinite; }
+      /* Sem internet: parado, com o pneu murcho, o triângulo e o pisca-alerta */
+      .cj-pane { display: none; }
+      .cj-parado .cj-pane { display: block; }
+      .cj-parado .cj-vento, .cj-parado .cj-boa { display: none; }
+      .cj-parado .cj-roda, .cj-parado .cj-chao { animation: none; }
+      .cj-parado .cj-corpo { animation: none; transform-origin: 166px 100px; transform: rotate(-3deg); }
+      .cj-pisca { animation: cj-pisca .6s steps(1) infinite alternate; }
+      @keyframes cj-pisca { from { opacity: 1; } 50% { opacity: .15; } to { opacity: .15; } }
+      @keyframes cj-gira { to { transform: rotate(360deg); } }
+      @keyframes cj-balanca { from { transform: translateY(0); } to { transform: translateY(-2.5px); } }
+      @keyframes cj-vento { from { stroke-dashoffset: -34; } to { stroke-dashoffset: 34; } }
+      @keyframes cj-chao { to { transform: translateX(-240px); } }
+      #abrindo { margin: auto; width: 240px; text-align: center; font: 700 17px system-ui, sans-serif; color: #0E5E31; }
+      #abrindo p { margin: 16px 0 0; }
     </style>
   <meta name="theme-color" content="#1F9D55">
 <link rel="icon" href="/favicon.ico"/><link rel="preload" href="/_expo/static/css/maplibre-gl-be3336105dfab021d397f0e640a3d6e6.css" as="style">
 <link rel="stylesheet" href="/_expo/static/css/maplibre-gl-be3336105dfab021d397f0e640a3d6e6.css"></head>
   <body>
     <noscript>Ative o JavaScript para usar o Rota do JÃO.</noscript>
-    <div id="root"></div>
-  <script src="/_expo/static/js/web/__expo-metro-runtime-a75cbb0a3bb0b930e7b6db73a09a7b53.js" defer></script><script src="/_expo/static/js/web/__common-323d8eeb1b0c09bfea12eba31889e6c6.js" defer></script><script src="/_expo/static/js/web/entry-bf8852b1a62d39fd5f2c871db39a561a.js" defer></script>
+    <template id="caminhao-carregando">
+      <svg viewBox="0 0 240 124" width="100%" role="img" aria-label="Carregando" xmlns="http://www.w3.org/2000/svg">
+        <g class="cj-chao" stroke="#55665A" stroke-width="3" stroke-linecap="round"><path d="M10 118h50M100 118h42M180 118h50M250 118h50M340 118h42M420 118h50"/></g>
+        <g class="cj-corpo">
+          <rect x="54" y="88" width="142" height="9" rx="4" fill="#0E5E31"/>
+          <rect x="54" y="20" width="86" height="66" rx="5" fill="#2BB566"/>
+          <path d="M140 52v29a5 5 0 0 1-5 5H92c24-4 41-16 48-34z" fill="#1F9D55"/>
+          <path d="M145 28h36a7 7 0 0 1 6 4l10 24v30h-52z" fill="#157A41"/>
+          <path d="M155 36h22a3 3 0 0 1 3 2l7 17h-32z" fill="#fff"/>
+        </g>
+        <g stroke="#0E5E31" stroke-width="3" stroke-linecap="round" fill="none"><path class="cj-vento" style="animation-delay:-0s" d="M18 34h34"/><path class="cj-vento" style="animation-delay:-0.25s" d="M26 44h34"/><path class="cj-vento" style="animation-delay:-0.5s" d="M20 54h34"/><path class="cj-vento" style="animation-delay:-0.12s" d="M28 66h34"/></g>
+        <g class="cj-roda cj-boa" style="transform-origin:86px 100px"><circle cx="86" cy="100" r="15" fill="#17241B" stroke="#fff" stroke-width="2.5"/><circle cx="86" cy="100" r="7" fill="#fff"/><path d="M80 100h12M86 94v12" stroke="#17241B" stroke-width="2"/></g><g class="cj-roda" style="transform-origin:166px 100px"><circle cx="166" cy="100" r="15" fill="#17241B" stroke="#fff" stroke-width="2.5"/><circle cx="166" cy="100" r="7" fill="#fff"/><path d="M160 100h12M166 94v12" stroke="#17241B" stroke-width="2"/></g>
+        <g class="cj-pane">
+          <path d="M71 115C60 108 68 87 86 87s26 21 15 28z" fill="#17241B" stroke="#fff" stroke-width="2.5"/>
+          <circle cx="86" cy="102" r="7" fill="#fff"/><path d="M80 102h12M86 96v12" stroke="#17241B" stroke-width="2"/>
+          <path d="M26 92l14 24H12z" fill="#fff" stroke="#C62828" stroke-width="5" stroke-linejoin="round"/>
+          <circle class="cj-pisca" cx="57" cy="80" r="5" fill="#F59E0B"/><circle class="cj-pisca" cx="194" cy="80" r="5" fill="#F59E0B"/>
+        </g>
+      </svg>
+    </template>
+    <!-- Aparece enquanto o app baixa; some sozinho quando ele abre -->
+    <div id="root"><div id="abrindo"><div id="abrindo-caminhao"></div><p id="abrindo-texto">Abrindo o Rota do JÃO…</p></div></div>
+    <script>
+      document.getElementById('abrindo-caminhao').innerHTML = document.getElementById('caminhao-carregando').innerHTML;
+      (function () {
+        var inicio = Date.now();
+        var ver = setInterval(function () {
+          var t = document.getElementById('abrindo-texto');
+          if (!t) return clearInterval(ver); // o app abriu
+          var sem = navigator.onLine === false;
+          document.getElementById('abrindo-caminhao').className = sem ? 'cj-parado' : '';
+          t.textContent = sem ? 'Sem internet' : Date.now() - inicio > 10000 ? 'A internet está fraca. Ainda estou carregando…' : 'Abrindo o Rota do JÃO…';
+        }, 500);
+      })();
+    </script>
+  <script src="/_expo/static/js/web/__expo-metro-runtime-a75cbb0a3bb0b930e7b6db73a09a7b53.js" defer></script><script src="/_expo/static/js/web/__common-fc49dff692c26472035479a36e5781c6.js" defer></script><script src="/_expo/static/js/web/entry-1744c96ce68d45285e77ae92d86902de.js" defer></script>
 </body>
 </html>
